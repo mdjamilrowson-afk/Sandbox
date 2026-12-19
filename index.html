@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#7a4a26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sand box">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Magic sand box</title>
+<meta name="claude:search" content="A sand drawing game for children: draw in realistic sand with a finger or stick, press shape stamps, and place shells and crabs on the beach. A smoothing eraser, undo, and a wave that washes the sand clean. Works with mouse or touch, with five sand colours and soft sand sounds. Like a zen garden or beach sand art toy.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--wood:#7a4a26;--wood2:#a8683a;--sea:#1fa3c7;--ink:#3b2412;--pop:#ff6f61}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--wood);font-family:'Baloo 2',system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;overscroll-behavior:none;-webkit-touch-callout:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#frame{flex:1;position:relative;margin:10px 10px 0;border-radius:22px;overflow:hidden;box-shadow:inset 0 0 0 6px #5e361a,0 6px 0 #4a2a12;background:#e2c48c}
+#sand{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
+#hint{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:#fff8;padding:4px 16px;border-radius:99px;font-size:18px;pointer-events:none;transition:opacity 1s;white-space:nowrap}
+#bar{display:flex;gap:8px;padding:10px;overflow-x:auto;align-items:center;scrollbar-width:none}
+#bar::-webkit-scrollbar{display:none}
+.b{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:72px;height:72px;border:0;border-radius:18px;background:var(--wood2);color:#fff;font:800 13px/1 'Baloo 2',sans-serif;cursor:pointer;box-shadow:0 5px 0 #4a2a12;transition:transform .1s}
+.b i{font-style:normal;font-size:30px;line-height:1.15}
+.b:active{transform:translateY(3px);box-shadow:0 2px 0 #4a2a12}
+.b.on{background:#ffd166;color:var(--ink);box-shadow:0 5px 0 #c9902a}
+.b:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.b.wave{background:var(--sea);box-shadow:0 5px 0 #0d6b86}
+.sep{flex:none;width:3px;height:52px;background:#5e361a;border-radius:3px}
+.sizes{flex:none;display:flex;gap:6px;background:#5e361a;padding:6px;border-radius:18px}
+.sz{width:44px;height:60px;border:0;border-radius:12px;background:var(--wood2);cursor:pointer;display:grid;place-items:center}
+.sz span{display:block;border-radius:50%;background:#f3dcae}
+.sz.on{background:#ffd166}
+#tray{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:none;gap:6px;padding:8px;background:#fffbf0ee;border-radius:20px;box-shadow:0 6px 20px #0004;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
+#tray.show{display:flex}
+#tray button{width:56px;height:56px;font-size:34px;border:0;border-radius:14px;background:transparent;cursor:pointer}
+#tray button.on{background:#ffd166}
+#colors{position:absolute;right:12px;bottom:12px;display:none;gap:8px;padding:8px;background:#fffbf0ee;border-radius:20px;box-shadow:0 6px 20px #0004}
+#colors.show{display:flex}
+#colors button{width:50px;height:50px;border-radius:50%;border:4px solid #fff;cursor:pointer;box-shadow:0 2px 6px #0003}
+#colors button.on{border-color:var(--pop)}
+</style>
+<div id="app">
+  <div id="frame">
+    <canvas id="sand"></canvas>
+    <div id="hint">Draw in the sand with your finger! ✨</div>
+    <div id="tray"></div>
+    <div id="colors"></div>
+  </div>
+  <div id="bar">
+    <button class="b on" data-tool="finger"><i>👆</i>Finger</button>
+    <button class="b" data-tool="stick"><i>🥢</i>Stick</button>
+    <button class="b" data-tool="stamp" id="stampBtn"><i>⭐</i>Stamps</button>
+    <button class="b" data-tool="treasure" id="treBtn"><i>🐚</i>Shells</button>
+    <button class="b" data-tool="erase"><i>🧽</i>Eraser</button>
+    <div class="sizes" id="sizes">
+      <button class="sz" data-s="0" aria-label="Small"><span style="width:10px;height:10px"></span></button>
+      <button class="sz on" data-s="1" aria-label="Medium"><span style="width:18px;height:18px"></span></button>
+      <button class="sz" data-s="2" aria-label="Big"><span style="width:28px;height:28px"></span></button>
+    </div>
+    <div class="sep"></div>
+    <button class="b" id="undo"><i>↩️</i>Undo</button>
+    <button class="b" id="colorBtn"><i>🎨</i>Sand</button>
+    <button class="b" id="sound"><i>🔊</i>Sound</button>
+    <button class="b wave" id="reset"><i>🌊</i>Wave!</button>
+  </div>
+</div>
+<script>
+{
+const cv = document.getElementById('sand'), ctx = cv.getContext('2d');
+const small = document.createElement('canvas'), sctx = small.getContext('2d');
+const CELL = 2;
+let W = 0, H = 0, h, base, grain, img, dpr = 1, cssW = 0, cssH = 0;
+let dirty = null, needDraw = true;
+let tool = 'finger', size = 1, stampEmoji = '⭐', treasureEmoji = '🐚';
+let deco = [], parts = [], undoStack = [];
+let wave = null, wet = 0, soundOn = true;
+
+const PALETTES = [
+  {name:'Beach', base:[228,198,142], deep:[170,128,74], sw:'#e4c68e'},
+  {name:'Pink',  base:[244,196,198], deep:[200,112,130], sw:'#f4c4c6'},
+  {name:'Snow',  base:[242,238,228], deep:[176,168,156], sw:'#f2eee4'},
+  {name:'Night', base:[56,62,104],   deep:[110,240,255], sw:'#383e68', glow:true},
+  {name:'Rainbow', base:[240,226,206], deep:null, sw:'conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red)'}
+];
+let pal = PALETTES[0];
+const RAIN = [];
+for (let i = 0; i < 360; i++) { const c = hsl(i, .85, .55); RAIN.push(c); }
+function hsl(hh, s, l) {
+  const k = n => (n + hh / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return [f(0) * 255, f(8) * 255, f(4) * 255];
+}
+
+const SIZES = {
+  finger: [4, 7, 11], stick: [1.8, 2.6, 4], rake: [1.5, 2.1, 2.9],
+  erase: [9, 15, 24], stamp: [24, 38, 58], treasure: [30, 44, 64]
+};
+const DEPTH = {finger: 1.3, stick: 1.1, rake: 0.9, stamp: 1.1};
+
+/* ---------- setup / resize ---------- */
+function baseAt(x, y) {
+  return 0.13 * Math.sin(x * 0.22 + Math.sin(y * 0.045) * 3 + Math.sin(x * 0.013) * 2) + 0.05 * Math.sin(y * 0.31 + x * 0.05);
+}
+function build() {
+  const r = cv.getBoundingClientRect();
+  cssW = r.width; cssH = r.height; dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+  const nW = Math.ceil(cssW / CELL), nH = Math.ceil(cssH / CELL);
+  const oh = h, ob = base, oW = W, oH = H;
+  W = nW; H = nH;
+  h = new Float32Array(W * H); base = new Float32Array(W * H); grain = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, b = baseAt(x, y);
+    base[i] = b; h[i] = b;
+    const r = Math.random();
+    grain[i] = r < 0.006 ? 1.28 : 0.93 + Math.random() * 0.12;
+    if (oh && x < oW && y < oH) { const j = y * oW + x; h[i] = b + (oh[j] - ob[j]); }
+  }
+  small.width = W; small.height = H; img = sctx.createImageData(W, H);
+  undoStack = [];
+  markAll();
+}
+function markAll() { dirty = {x0: 0, y0: 0, x1: W - 1, y1: H - 1}; needDraw = true; }
+function mark(x0, y0, x1, y1) {
+  x0 = Math.max(0, x0 | 0); y0 = Math.max(0, y0 | 0); x1 = Math.min(W - 1, Math.ceil(x1)); y1 = Math.min(H - 1, Math.ceil(y1));
+  if (!dirty) dirty = {x0, y0, x1, y1};
+  else { dirty.x0 = Math.min(dirty.x0, x0); dirty.y0 = Math.min(dirty.y0, y0); dirty.x1 = Math.max(dirty.x1, x1); dirty.y1 = Math.max(dirty.y1, y1); }
+  needDraw = true;
+}
+
+/* ---------- sand physics ---------- */
+function dig(cx, cy, r, D) {
+  const R2 = r * 1.75, x0 = Math.max(1, Math.floor(cx - R2)), x1 = Math.min(W - 2, Math.ceil(cx + R2));
+  const y0 = Math.max(1, Math.floor(cy - R2)), y1 = Math.min(H - 2, Math.ceil(cy + R2));
+  let removed = 0, sumw = 0;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const dx = x - cx, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy);
+    if (d < r) {
+      const i = y * W + x, q = d / r, t = base[i] - D * (1 - q * q);
+      if (h[i] > t) { removed += h[i] - t; h[i] = t; }
+    } else if (d < R2) sumw += Math.sin(Math.PI * (d - r) / (R2 - r));
+  }
+  if (removed > 0 && sumw > 0) {
+    const k = removed * 0.85 / sumw;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const dx = x - cx, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy);
+      if (d >= r && d < R2) {
+        const i = y * W + x;
+        h[i] = Math.min(base[i] + 1.1, h[i] + k * Math.sin(Math.PI * (d - r) / (R2 - r)));
+      }
+    }
+  }
+  mark(x0 - 1, y0 - 1, x1 + 1, y1 + 1);
+  return removed;
+}
+function smooth(cx, cy, r) {
+  const x0 = Math.max(1, Math.floor(cx - r)), x1 = Math.min(W - 2, Math.ceil(cx + r));
+  const y0 = Math.max(1, Math.floor(cy - r)), y1 = Math.min(H - 2, Math.ceil(cy + r));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
+    if (d2 < r * r) {
+      const i = y * W + x, f = 0.45 * (1 - Math.sqrt(d2) / r) + 0.15;
+      h[i] += (base[i] - h[i]) * f;
+    }
+  }
+  const px = cx * CELL, py = cy * CELL, pr = r * CELL;
+  const before = deco.length;
+  deco = deco.filter(d => (d.x - px) ** 2 + (d.y - py) ** 2 > pr * pr);
+  if (deco.length !== before) needDraw = true;
+  mark(x0 - 1, y0 - 1, x1 + 1, y1 + 1);
+}
+const maskCache = {};
+function getMask(em, s) {
+  const key = em + s;
+  if (maskCache[key]) return maskCache[key];
+  const S = Math.round(s), c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d', {willReadFrequently: true});
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `${Math.round(S * 0.82)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+  g.filter = 'blur(0.6px)';
+  g.fillText(em, S / 2, S / 2 + S * 0.05);
+  const d = g.getImageData(0, 0, S, S).data, m = new Float32Array(S * S);
+  for (let i = 0; i < S * S; i++) {
+    const a = d[i * 4 + 3] / 255, lum = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 765;
+    m[i] = a * (0.7 + 0.3 * (1 - lum));
+  }
+  return maskCache[key] = {S, m};
+}
+function stamp(cx, cy) {
+  const {S, m} = getMask(stampEmoji, SIZES.stamp[size]), D = DEPTH.stamp;
+  const ox = Math.round(cx - S / 2), oy = Math.round(cy - S / 2);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const gx = ox + x, gy = oy + y;
+    if (gx < 1 || gy < 1 || gx >= W - 1 || gy >= H - 1) continue;
+    const v = m[y * S + x]; if (v < 0.02) continue;
+    const i = gy * W + gx, t = base[i] - D * v;
+    if (h[i] > t) h[i] = t;
+  }
+  // soft rim around the stamp
+  for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
+    const v = m[y * S + x];
+    if (v > 0.05) continue;
+    const n = Math.max(m[y * S + x + 1], m[y * S + x - 1], m[(y + 1) * S + x], m[(y - 1) * S + x]);
+    if (n > 0.2) { const gx = ox + x, gy = oy + y; if (gx > 0 && gy > 0 && gx < W - 1 && gy < H - 1) h[gy * W + gx] += 0.35; }
+  }
+  mark(ox - 1, oy - 1, ox + S + 1, oy + S + 1);
+  puff(cx * CELL, cy * CELL, 14);
+}
+
+/* ---------- rendering ---------- */
+function renderSand() {
+  if (!dirty) return;
+  const {x0, y0, x1, y1} = dirty, data = img.data;
+  const b = pal.base, dp = pal.deep, glow = pal.glow, rain = !dp;
+  const wf = 1 - 0.28 * wet;
+  for (let y = y0; y <= y1; y++) {
+    const yu = y > 0 ? y - 1 : y, yd = y < H - 1 ? y + 1 : y;
+    for (let x = x0; x <= x1; x++) {
+      const i = y * W + x;
+      const xl = x > 0 ? i - 1 : i, xr = x < W - 1 ? i + 1 : i;
+      const gx = h[xr] - h[xl], gy = h[yd * W + x] - h[yu * W + x];
+      const hd = h[i] - base[i];
+      let depth = -hd / 1.15; depth = depth < 0 ? 0 : depth > 1 ? 1 : depth;
+      let light = 1 + (gx + gy) * 0.75 + (hd > 0 ? hd * 0.08 : 0);
+      light = light < 0.45 ? 0.45 : light > 1.45 ? 1.45 : light;
+      const dc = rain ? RAIN[((x + y) * 0.9 | 0) % 360] : dp;
+      let r = b[0] + (dc[0] - b[0]) * depth, g = b[1] + (dc[1] - b[1]) * depth, bl = b[2] + (dc[2] - b[2]) * depth;
+      const gr = grain[i];
+      let f = light * gr * wf;
+      if (glow) f = light * (0.9 + (gr - 1) * 2) * wf;
+      const o = i * 4;
+      data[o] = r * f; data[o + 1] = g * f; data[o + 2] = bl * f; data[o + 3] = 255;
+    }
+  }
+  sctx.putImageData(img, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+  dirty = null;
+}
+function draw() {
+  renderSand();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(small, 0, 0, W, H, 0, 0, W * CELL * dpr, H * CELL * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // treasures
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const d of deco) {
+    ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot);
+    ctx.font = `${d.s}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    ctx.shadowColor = 'rgba(60,30,0,.35)'; ctx.shadowBlur = 6; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4;
+    ctx.globalAlpha = d.a ?? 1;
+    ctx.fillText(d.e, 0, 0); ctx.restore();
+  }
+  // particles
+  for (const p of parts) {
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.r, p.r);
+  }
+  ctx.globalAlpha = 1;
+  if (wave) drawWave();
+}
+function drawWave() {
+  const t = wave.t, edge = wave.edge, w = cssW;
+  const grd = ctx.createLinearGradient(0, edge, 0, cssH);
+  grd.addColorStop(0, 'rgba(120,215,235,.85)'); grd.addColorStop(1, 'rgba(20,130,180,.92)');
+  ctx.beginPath(); ctx.moveTo(0, cssH);
+  for (let x = 0; x <= w; x += 12) ctx.lineTo(x, edge + Math.sin(x * 0.03 + t * 6) * 10 + Math.sin(x * 0.011 - t * 3) * 14);
+  ctx.lineTo(w, cssH); ctx.closePath(); ctx.fillStyle = grd; ctx.fill();
+  ctx.beginPath();
+  for (let x = 0; x <= w; x += 12) ctx[x ? 'lineTo' : 'moveTo'](x, edge + Math.sin(x * 0.03 + t * 6) * 10 + Math.sin(x * 0.011 - t * 3) * 14);
+  ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.8)';
+  for (let k = 0; k < 40; k++) {
+    const x = (k * 97 + t * 60) % w, y = edge + 8 + ((k * 37) % 30) + Math.sin(k + t * 8) * 5;
+    ctx.beginPath(); ctx.arc(x, y, 2 + (k % 4), 0, 7); ctx.fill();
+  }
+}
+
+/* ---------- particles ---------- */
+function puff(x, y, n) {
+  const c = `rgb(${pal.deep ? pal.deep.join(',') : '200,170,120'})`;
+  for (let k = 0; k < n && parts.length < 220; k++) {
+    const a = Math.random() * 6.3, s = 0.6 + Math.random() * 2.2;
+    parts.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.6 + Math.random() * 0.4, r: 1.5 + Math.random() * 2, c: Math.random() < .5 ? c : `rgb(${pal.base.join(',')})`});
+  }
+}
+
+/* ---------- sound ---------- */
+let ac, noiseGain, noiseFilter;
+function audio() {
+  if (!soundOn) return;
+  try {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+      noiseFilter = ac.createBiquadFilter(); noiseFilter.type = 'bandpass'; noiseFilter.frequency.value = 2400; noiseFilter.Q.value = 0.7;
+      noiseGain = ac.createGain(); noiseGain.gain.value = 0;
+      src.connect(noiseFilter).connect(noiseGain).connect(ac.destination); src.start();
+      ac.noiseBuf = buf;
+    }
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) { ac = null; }
+}
+function scratch(speed) {
+  if (!ac || !soundOn) return;
+  const v = Math.min(0.18, speed * 0.012);
+  noiseGain.gain.setTargetAtTime(v, ac.currentTime, 0.03);
+  noiseFilter.frequency.setTargetAtTime(tool === 'stick' ? 3800 : tool === 'erase' ? 1200 : 2400, ac.currentTime, 0.05);
+}
+function quiet() { if (ac && noiseGain) noiseGain.gain.setTargetAtTime(0, ac.currentTime, 0.06); }
+function whoosh() {
+  if (!ac || !soundOn) return;
+  const src = ac.createBufferSource(); src.buffer = ac.noiseBuf;
+  const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600;
+  const g = ac.createGain(), t = ac.currentTime;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.7); g.gain.linearRampToValueAtTime(0.25, t + 1.3); g.gain.linearRampToValueAtTime(0, t + 2.4);
+  f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(1400, t + 0.8); f.frequency.linearRampToValueAtTime(500, t + 2.4);
+  src.connect(f).connect(g).connect(ac.destination); src.start(); src.stop(t + 2.5);
+}
+function plop() {
+  if (!ac || !soundOn) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = 'sine'; o.frequency.setValueAtTime(660, t); o.frequency.exponentialRampToValueAtTime(1100, t + 0.12);
+  g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+  o.connect(g).connect(ac.destination); o.start(); o.stop(t + 0.3);
+}
+
+/* ---------- undo ---------- */
+function save() {
+  undoStack.push({h: h.slice(), deco: deco.map(d => ({...d}))});
+  if (undoStack.length > 15) undoStack.shift();
+}
+function undo() {
+  const s = undoStack.pop(); if (!s || s.h.length !== h.length) return;
+  h.set(s.h); deco = s.deco; markAll();
+}
+
+/* ---------- input ---------- */
+const pointers = new Map();
+function gridPos(e) {
+  const r = cv.getBoundingClientRect();
+  return {x: (e.clientX - r.left) / CELL, y: (e.clientY - r.top) / CELL, px: e.clientX - r.left, py: e.clientY - r.top};
+}
+function applyAt(p, prev) {
+  const s = SIZES[tool]?.[size];
+  if (tool === 'finger' || tool === 'stick') {
+    const rem = dig(p.x, p.y, s, DEPTH[tool]);
+    if (rem > 2 && Math.random() < 0.35) puff(p.px, p.py, 2);
+  } else if (tool === 'erase') smooth(p.x, p.y, s);
+  else if (tool === 'rake') {
+    let dx = prev ? p.x - prev.x : 1, dy = prev ? p.y - prev.y : 0;
+    const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+    const nx = -dy, ny = dx, gap = s * 3.2;
+    for (let k = -2; k <= 2; k++) dig(p.x + nx * gap * k, p.y + ny * gap * k, s, DEPTH.rake);
+  }
+}
+function stroke(a, b) {
+  const s = SIZES[tool][size], step = Math.max(0.6, s * 0.35);
+  const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(d / step));
+  for (let k = 1; k <= n; k++) {
+    const t = k / n;
+    applyAt({x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, px: a.px + (b.px - a.px) * t, py: a.py + (b.py - a.py) * t}, a);
+  }
+}
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); audio(); hideHint(); closePops();
+  if (wave) return;
+  cv.setPointerCapture(e.pointerId);
+  const p = gridPos(e);
+  if (pointers.size === 0) save();
+  if (tool === 'stamp') { stamp(p.x, p.y); plop(); return; }
+  if (tool === 'treasure') {
+    deco.push({e: treasureEmoji, x: p.px, y: p.py, s: SIZES.treasure[size], rot: (Math.random() - .5) * .7});
+    dig(p.x, p.y + SIZES.treasure[size] / CELL * 0.25, SIZES.treasure[size] / CELL * 0.3, 0.4);
+    puff(p.px, p.py, 10); plop(); needDraw = true; return;
+  }
+  pointers.set(e.pointerId, {...p, t: performance.now()});
+  applyAt(p, null);
+});
+cv.addEventListener('pointermove', e => {
+  const prev = pointers.get(e.pointerId); if (!prev || wave) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  let last = prev;
+  for (const ce of (evs.length ? evs : [e])) { const p = gridPos(ce); stroke(last, p); last = p; }
+  const now = performance.now(), sp = Math.hypot(last.x - prev.x, last.y - prev.y) / Math.max(8, now - prev.t) * 16;
+  scratch(sp);
+  pointers.set(e.pointerId, {...last, t: now});
+});
+function up(e) { pointers.delete(e.pointerId); if (!pointers.size) quiet(); }
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', up);
+
+/* ---------- wave reset ---------- */
+function startWave() {
+  if (wave) return;
+  audio(); save(); hideHint(); closePops(); whoosh();
+  wave = {t: 0, edge: cssH + 40, phase: 'in'};
+}
+function stepWave(dt) {
+  wave.t += dt;
+  if (wave.phase === 'in') {
+    const k = Math.min(1, wave.t / 1.1), e = 1 - (1 - k) ** 3;
+    wave.edge = cssH + 40 - e * (cssH + 80);
+    const gy = Math.max(0, Math.floor(wave.edge / CELL));
+    for (let y = gy; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; h[i] = base[i]; }
+    deco = deco.filter(d => d.y < wave.edge - 10);
+    if (k >= 1) { wave.phase = 'out'; wave.t0 = wave.t; wet = 1; markAll(); }
+  } else {
+    const k = Math.min(1, (wave.t - wave.t0) / 1.2), e = k * k;
+    wave.edge = -40 + e * (cssH + 90);
+    if (k >= 1) wave = null;
+  }
+  markAll();
+}
+
+/* ---------- loop ---------- */
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (wave) stepWave(dt);
+  if (wet > 0 && !wave) { wet = Math.max(0, wet - dt * 0.35); markAll(); }
+  if (parts.length) {
+    for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vx *= 0.9; p.vy *= 0.9; p.life -= dt * 2; }
+    parts = parts.filter(p => p.life > 0); needDraw = true;
+  }
+  if (needDraw || wave) { draw(); needDraw = false; }
+  requestAnimationFrame(loop);
+}
+
+/* ---------- UI ---------- */
+const tray = document.getElementById('tray'), colors = document.getElementById('colors');
+const STAMPS = ['⭐', '❤️', '🐾', '🐟', '🦋', '🌸', '🦕', '✋', '🌙', '🐞'];
+const TREASURES = ['🐚', '🦀', '⭐', '🐢', '🌺', '🏰', '🐙', '🦆', '🐠', '💎'];
+function openTray(kind) {
+  const list = kind === 'stamp' ? STAMPS : TREASURES, cur = kind === 'stamp' ? stampEmoji : treasureEmoji;
+  tray.innerHTML = list.map(e => `<button data-e="${e}" class="${e === cur ? 'on' : ''}">${e}</button>`).join('');
+  tray.dataset.kind = kind; tray.classList.add('show'); colors.classList.remove('show');
+}
+tray.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (tray.dataset.kind === 'stamp') { stampEmoji = b.dataset.e; document.querySelector('#stampBtn i').textContent = stampEmoji; }
+  else { treasureEmoji = b.dataset.e; document.querySelector('#treBtn i').textContent = treasureEmoji; }
+  tray.classList.remove('show');
+});
+colors.innerHTML = PALETTES.map((p, i) => `<button data-i="${i}" aria-label="${p.name} sand" style="background:${p.sw}" class="${i ? '' : 'on'}"></button>`).join('');
+colors.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  pal = PALETTES[+b.dataset.i];
+  colors.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  document.getElementById('frame').style.background = pal.sw.startsWith('#') ? pal.sw : '#f0e2ce';
+  markAll(); colors.classList.remove('show');
+});
+function closePops() { tray.classList.remove('show'); colors.classList.remove('show'); }
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => {
+  const t = b.dataset.tool, again = t === tool;
+  tool = t;
+  document.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x === b));
+  if (t === 'stamp' || t === 'treasure') {
+    if (again && tray.classList.contains('show')) tray.classList.remove('show'); else openTray(t);
+  } else closePops();
+}));
+document.querySelectorAll('.sz').forEach(b => b.addEventListener('click', () => {
+  size = +b.dataset.s; document.querySelectorAll('.sz').forEach(x => x.classList.toggle('on', x === b));
+}));
+document.getElementById('undo').onclick = undo;
+document.getElementById('reset').onclick = startWave;
+document.getElementById('colorBtn').onclick = () => { tray.classList.remove('show'); colors.classList.toggle('show'); };
+document.getElementById('sound').onclick = e => {
+  soundOn = !soundOn; e.currentTarget.querySelector('i').textContent = soundOn ? '🔊' : '🔇';
+  if (!soundOn) quiet(); else audio();
+};
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } });
+const hint = document.getElementById('hint');
+function hideHint() { hint.style.opacity = 0; }
+
+let rt;
+new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(build, 120); }).observe(cv);
+build();
+requestAnimationFrame(loop);
+}
+</script>
+<script>
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
