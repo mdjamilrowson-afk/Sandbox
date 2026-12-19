@@ -26,33 +26,49 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--wood);font-famil
 #app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #frame{flex:1;position:relative;margin:10px 10px 0;border-radius:22px;overflow:hidden;box-shadow:inset 0 0 0 6px #5e361a,0 6px 0 #4a2a12;background:#e2c48c}
 #sand{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
-#hint{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:#fff8;padding:4px 16px;border-radius:99px;font-size:18px;pointer-events:none;transition:opacity 1s;white-space:nowrap}
-#bar{display:flex;gap:8px;padding:10px;overflow-x:auto;align-items:center;scrollbar-width:none}
-#bar::-webkit-scrollbar{display:none}
-.b{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:72px;height:72px;border:0;border-radius:18px;background:var(--wood2);color:#fff;font:800 13px/1 'Baloo 2',sans-serif;cursor:pointer;box-shadow:0 5px 0 #4a2a12;transition:transform .1s}
+#hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff9;padding:6px 18px;border-radius:99px;font-size:18px;pointer-events:none;transition:opacity 1s;text-align:center;max-width:80%}
+#bar{display:flex;gap:8px;padding:10px 10px 12px;justify-content:center}
+.b{flex:0 1 72px;display:flex;flex-direction:column;align-items:center;justify-content:center;height:72px;border:0;border-radius:18px;background:var(--wood2);color:#fff;font:800 13px/1 'Baloo 2',sans-serif;cursor:pointer;box-shadow:0 5px 0 #4a2a12;transition:transform .1s;padding:0}
 .b i{font-style:normal;font-size:30px;line-height:1.15}
-.b:active{transform:translateY(3px);box-shadow:0 2px 0 #4a2a12}
+.b:active,.fab:active{transform:translateY(3px);box-shadow:0 2px 0 #4a2a12}
 .b.on{background:#ffd166;color:var(--ink);box-shadow:0 5px 0 #c9902a}
-.b:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.b.wave{background:var(--sea);box-shadow:0 5px 0 #0d6b86}
-.sep{flex:none;width:3px;height:52px;background:#5e361a;border-radius:3px}
-.sizes{flex:none;display:flex;gap:6px;background:#5e361a;padding:6px;border-radius:18px}
-.sz{width:44px;height:60px;border:0;border-radius:12px;background:var(--wood2);cursor:pointer;display:grid;place-items:center}
+.b:focus-visible,.fab:focus-visible,.sz:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.fabs{position:absolute;top:14px;display:flex;gap:10px;z-index:2}
+.fab{width:56px;height:56px;border:0;border-radius:50%;background:var(--wood2);box-shadow:0 4px 0 #4a2a12;cursor:pointer;display:grid;place-items:center;padding:0;transition:transform .1s}
+.fab i{font-style:normal;font-size:28px;line-height:1}
+.fab.wave{background:#0b7898;box-shadow:0 4px 0 #07546b;width:64px;height:64px;margin-top:-4px}
+.fab.wave i{font-size:34px}
+.sizes{position:absolute;left:14px;bottom:14px;z-index:2;display:flex;gap:4px;background:#5e361acc;padding:5px;border-radius:16px}
+.sz{width:46px;height:46px;border:0;border-radius:12px;background:var(--wood2);cursor:pointer;display:grid;place-items:center;padding:0}
 .sz span{display:block;border-radius:50%;background:#f3dcae}
-.sz.on{background:#ffd166}
-#tray{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:none;gap:6px;padding:8px;background:#fffbf0ee;border-radius:20px;box-shadow:0 6px 20px #0004;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
+.sz.on{background:#ffd166}.sz.on span{background:var(--ink)}
+#tray{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);display:none;gap:6px;padding:8px;background:#fffbf0ee;border-radius:20px;box-shadow:0 6px 20px #0004;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 24px);z-index:3}
 #tray.show{display:flex}
 #tray button{width:56px;height:56px;font-size:34px;border:0;border-radius:14px;background:transparent;cursor:pointer}
 #tray button.on{background:#ffd166}
-#colors{position:absolute;right:12px;bottom:12px;display:none;gap:8px;padding:8px;background:#fffbf0ee;border-radius:20px;box-shadow:0 6px 20px #0004}
+#colors{position:absolute;left:14px;top:84px;display:none;gap:8px;padding:8px;background:#fffbf0ee;border-radius:20px;box-shadow:0 6px 20px #0004;flex-wrap:wrap;max-width:calc(100% - 28px);z-index:3}
 #colors.show{display:flex}
 #colors button{width:50px;height:50px;border-radius:50%;border:4px solid #fff;cursor:pointer;box-shadow:0 2px 6px #0003}
 #colors button.on{border-color:var(--pop)}
+@media (max-width:360px){.b{height:64px;font-size:11px}.b i{font-size:26px}.fab{width:50px;height:50px}.fab.wave{width:58px;height:58px}}
 </style>
 <div id="app">
   <div id="frame">
     <canvas id="sand"></canvas>
     <div id="hint">Draw in the sand with your finger! ✨</div>
+    <div class="fabs" style="left:14px">
+      <button class="fab" id="colorBtn" aria-label="Sand colour"><i>🎨</i></button>
+      <button class="fab" id="sound" aria-label="Sound on or off"><i>🔊</i></button>
+    </div>
+    <div class="fabs" style="right:14px">
+      <button class="fab" id="undo" aria-label="Undo"><i>↩️</i></button>
+      <button class="fab wave" id="reset" aria-label="Wave: wash the sand clean"><i>🌊</i></button>
+    </div>
+    <div class="sizes" id="sizes">
+      <button class="sz" data-s="0" aria-label="Small"><span style="width:9px;height:9px"></span></button>
+      <button class="sz on" data-s="1" aria-label="Medium"><span style="width:16px;height:16px"></span></button>
+      <button class="sz" data-s="2" aria-label="Big"><span style="width:25px;height:25px"></span></button>
+    </div>
     <div id="tray"></div>
     <div id="colors"></div>
   </div>
@@ -62,16 +78,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--wood);font-famil
     <button class="b" data-tool="stamp" id="stampBtn"><i>⭐</i>Stamps</button>
     <button class="b" data-tool="treasure" id="treBtn"><i>🐚</i>Shells</button>
     <button class="b" data-tool="erase"><i>🧽</i>Eraser</button>
-    <div class="sizes" id="sizes">
-      <button class="sz" data-s="0" aria-label="Small"><span style="width:10px;height:10px"></span></button>
-      <button class="sz on" data-s="1" aria-label="Medium"><span style="width:18px;height:18px"></span></button>
-      <button class="sz" data-s="2" aria-label="Big"><span style="width:28px;height:28px"></span></button>
-    </div>
-    <div class="sep"></div>
-    <button class="b" id="undo"><i>↩️</i>Undo</button>
-    <button class="b" id="colorBtn"><i>🎨</i>Sand</button>
-    <button class="b" id="sound"><i>🔊</i>Sound</button>
-    <button class="b wave" id="reset"><i>🌊</i>Wave!</button>
   </div>
 </div>
 <script>
